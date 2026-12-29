@@ -30,7 +30,7 @@
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:exported="true"
-            android:label="Izem"
+            android:label="@string/app_name"
             android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -91,7 +91,7 @@
         <receiver
             android:name=".widgets.IzemTurntable3dWidgetProvider"
             android:exported="true"
-            android:label="Izem Tocadiscos 3D">
+            android:label="Izem Streaming Tocadiscos 3D">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -104,7 +104,7 @@
         <receiver
             android:name=".widgets.IzemAppleGlassWidgetProvider"
             android:exported="true"
-            android:label="Izem Apple Glass">
+            android:label="Izem Streaming Apple Glass">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

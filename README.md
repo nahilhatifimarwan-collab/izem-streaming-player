@@ -65,6 +65,8 @@ Stream **YouTube Music** directly into IZEM's **photorealistic 2.5D vinyl turnta
 2. Download **`IZEM-Streaming-v1.0.0-debug.apk`** (~38.5 MB).
 3. Install it on Android 7.0+ (`API 24+`). You may need to allow *"Install from unknown sources"* for your browser or file manager.
 
+> **Side-by-side install:** Uses its own package ID (`com.example.izem.streaming`) and app label (**Izem Streaming**), so you can keep it installed alongside the offline **`izem-player`** (`com.example.miplayerv13`) on the same device.
+>
 > **Win.apk / Windows compatibility safe:** Artwork is served strictly via URIs (never raw Parcel bitmaps), and Cast/System intents are safely guarded so the app launches and plays cleanly on compatibility runtimes.
 
 ---
