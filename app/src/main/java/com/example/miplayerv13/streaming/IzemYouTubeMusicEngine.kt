@@ -124,6 +124,10 @@ object IzemYouTubeMusicEngine {
     private const val WEB_REMIX_VERSION = "1.20250101.01.00"
     private val JSON_MEDIA_TYPE = "application/json; charset=UTF-8".toMediaType()
 
+    @Volatile
+    var lastExploreShelves: List<YtShelf> = emptyList()
+        private set
+
     fun clearStreamCache() {
         IzemStreamResolver.clearCache()
     }
@@ -180,7 +184,10 @@ object IzemYouTubeMusicEngine {
             }.getOrNull() ?: continue
 
             val parsed = parseExploreShelvesJson(resp)
-            if (parsed.isNotEmpty()) return@withContext parsed
+            if (parsed.isNotEmpty()) {
+                lastExploreShelves = parsed
+                return@withContext parsed
+            }
         }
 
         emptyList()

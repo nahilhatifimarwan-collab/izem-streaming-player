@@ -212,4 +212,24 @@
     <string name="lyrics_sync_unsynced">Senkronizesiz</string>
     <string name="lyrics_searching">Sözler aranıyor...</string>
     <string name="lyrics_unavailable">Bu parça için söz bulunamadı</string>
+    <!-- Streaming (YouTube Music) -->
+    <string name="streaming_title">IZEM Streaming</string>
+    <string name="streaming_subtitle">YouTube Music</string>
+    <string name="streaming_search_placeholder">YouTube Music\'te şarkı, albüm, sanatçı ara...</string>
+    <string name="streaming_filter_all">Tümü</string>
+    <string name="streaming_filter_songs">Şarkılar</string>
+    <string name="streaming_filter_albums">Albümler</string>
+    <string name="streaming_filter_artists">Sanatçılar</string>
+    <string name="streaming_filter_playlists">Çalma listeleri</string>
+    <string name="streaming_retry">Tekrar dene</string>
+    <string name="streaming_play_all">Tümünü çal</string>
+    <string name="streaming_no_connection">YouTube Music bağlantısı yok. Tekrar dene\'ye dokunun.</string>
+    <string name="streaming_no_results">\"%1$s\" için akış sonucu yok.</string>
+    <string name="streaming_no_tracks">%1$s içinde çalınabilir parça bulunamadı.</string>
+    <string name="streaming_recent_searches">Son aramalar</string>
+    <string name="streaming_clear_history">Temizle</string>
+    <string name="streaming_action_play_next">Sonraki çal</string>
+    <string name="streaming_action_add_queue">Sıraya ekle</string>
+    <string name="streaming_action_start_radio">Radyo başlat</string>
+    <string name="streaming_cached_explore">Çevrimdışı — önbellekteki Keşfet gösteriliyor</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.example.miplayerv13.screens
 
+import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,6 +24,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -31,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.example.miplayerv13.R
 import com.example.miplayerv13.database.TrackEntity
 import com.example.miplayerv13.streaming.IzemYouTubeMusicEngine
 import com.example.miplayerv13.streaming.YtBrowseCard
@@ -40,8 +44,38 @@ import com.example.miplayerv13.streaming.YtSearchResults
 import com.example.miplayerv13.streaming.YtShelf
 import com.example.miplayerv13.ui.liquidglass.ContinuousSquircle
 import com.example.miplayerv13.ui.theme.IzemTheme
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.json.JSONArray
 import java.util.Locale
+
+private const val STREAMING_PREFS_NAME = "izem_streaming_prefs"
+private const val KEY_RECENT_SEARCHES = "recent_searches"
+private const val MAX_RECENT_SEARCHES = 8
+private const val SEARCH_DEBOUNCE_MS = 450L
+
+private fun loadRecentSearches(context: Context): List<String> {
+    val raw = context.getSharedPreferences(STREAMING_PREFS_NAME, Context.MODE_PRIVATE)
+        .getString(KEY_RECENT_SEARCHES, null) ?: return emptyList()
+    return runCatching {
+        val arr = JSONArray(raw)
+        buildList {
+            for (i in 0 until arr.length()) {
+                val item = arr.optString(i).trim()
+                if (item.isNotEmpty() && !contains(item)) add(item)
+            }
+        }.take(MAX_RECENT_SEARCHES)
+    }.getOrDefault(emptyList())
+}
+
+private fun saveRecentSearches(context: Context, items: List<String>) {
+    val arr = JSONArray()
+    items.take(MAX_RECENT_SEARCHES).forEach { arr.put(it) }
+    context.getSharedPreferences(STREAMING_PREFS_NAME, Context.MODE_PRIVATE)
+        .edit()
+        .putString(KEY_RECENT_SEARCHES, arr.toString())
+        .apply()
+}
 
 /**
  * IZEM Streaming Player — YouTube Music Explore, Search & Radio Playback.
@@ -53,17 +87,24 @@ fun IzemStreamingScreen(
     activeAccent: Color,
     sfProFont: FontFamily,
     onPlayStreamTrack: (TrackEntity, List<TrackEntity>?) -> Unit,
+    onPlayNext: (TrackEntity) -> Unit = {},
+    onAddToQueue: (TrackEntity) -> Unit = {},
+    onStartRadio: (TrackEntity) -> Unit = { onPlayStreamTrack(it, null) },
     playbackErrorMessage: String? = null,
     onDismissPlaybackError: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val colors = IzemTheme.colors
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     var query by remember { mutableStateOf("") }
     var activeFilter by remember { mutableStateOf(YtSearchFilter.ALL) }
     var isLoading by remember { mutableStateOf(false) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
+    var isShowingCachedExplore by remember { mutableStateOf(false) }
+    var lastSearchedKey by remember { mutableStateOf<String?>(null) }
+    var recentSearches by remember { mutableStateOf(loadRecentSearches(context)) }
 
     var shelves by remember { mutableStateOf<List<YtShelf>>(emptyList()) }
     var searchResults by remember { mutableStateOf<YtSearchResults?>(null) }
@@ -71,31 +112,65 @@ fun IzemStreamingScreen(
     var openedCard by remember { mutableStateOf<YtBrowseCard?>(null) }
     var openedTracks by remember { mutableStateOf<List<TrackEntity>>(emptyList()) }
 
+    fun recordRecentSearch(rawQuery: String) {
+        val clean = rawQuery.trim()
+        if (clean.isEmpty()) return
+        val updated = (listOf(clean) + recentSearches.filterNot { it.equals(clean, ignoreCase = true) })
+            .take(MAX_RECENT_SEARCHES)
+        recentSearches = updated
+        saveRecentSearches(context, updated)
+    }
+
     fun loadExplore() {
         scope.launch {
             isLoading = true
             errorMsg = null
+            isShowingCachedExplore = false
             val loaded = IzemYouTubeMusicEngine.fetchExploreShelves()
-            shelves = loaded
-            if (loaded.isEmpty()) errorMsg = "No connection to YouTube Music. Tap Retry."
+            if (loaded.isNotEmpty()) {
+                shelves = loaded
+                isShowingCachedExplore = false
+            } else {
+                val cached = IzemYouTubeMusicEngine.lastExploreShelves
+                if (cached.isNotEmpty()) {
+                    shelves = cached
+                    isShowingCachedExplore = true
+                } else {
+                    shelves = emptyList()
+                    errorMsg = context.getString(R.string.streaming_no_connection)
+                }
+            }
             isLoading = false
         }
     }
 
-    fun runSearch(targetFilter: YtSearchFilter = activeFilter) {
-        val q = query.trim()
+    fun runSearch(
+        targetFilter: YtSearchFilter = activeFilter,
+        queryOverride: String = query,
+        explicitSubmit: Boolean = false
+    ) {
+        val q = queryOverride.trim()
         if (q.isEmpty()) {
             searchResults = null
+            lastSearchedKey = null
             return
         }
+        val key = "$q|$targetFilter"
+        if (!explicitSubmit && lastSearchedKey == key) return
+        lastSearchedKey = key
         scope.launch {
             isLoading = true
             errorMsg = null
             openedCard = null
             val res = IzemYouTubeMusicEngine.searchMusic(q, targetFilter)
             searchResults = res
-            if (res.songs.isEmpty() && res.albums.isEmpty() && res.artists.isEmpty() && res.playlists.isEmpty()) {
-                errorMsg = "No streaming results for \"$q\"."
+            val hasResults = res.songs.isNotEmpty() || res.albums.isNotEmpty() ||
+                res.artists.isNotEmpty() || res.playlists.isNotEmpty()
+            if (hasResults || explicitSubmit) {
+                recordRecentSearch(q)
+            }
+            if (!hasResults) {
+                errorMsg = context.getString(R.string.streaming_no_results, q)
             }
             isLoading = false
         }
@@ -109,13 +184,25 @@ fun IzemStreamingScreen(
             errorMsg = null
             val tracks = IzemYouTubeMusicEngine.fetchBrowseTracks(card.browseId)
             openedTracks = tracks
-            if (tracks.isEmpty()) errorMsg = "No playable tracks found in ${card.title}."
+            if (tracks.isEmpty()) {
+                errorMsg = context.getString(R.string.streaming_no_tracks, card.title)
+            }
             isLoading = false
         }
     }
 
     LaunchedEffect(Unit) {
         if (shelves.isEmpty()) loadExplore()
+    }
+
+    LaunchedEffect(query, activeFilter) {
+        val trimmed = query.trim()
+        if (trimmed.length >= 2) {
+            delay(SEARCH_DEBOUNCE_MS)
+            if (openedCard == null) {
+                runSearch(activeFilter, trimmed, explicitSubmit = false)
+            }
+        }
     }
 
     Column(
@@ -147,7 +234,7 @@ fun IzemStreamingScreen(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = "Back",
+                        contentDescription = stringResource(R.string.nav_back),
                         tint = colors.textPrimary,
                         modifier = Modifier.size(20.dp)
                     )
@@ -155,7 +242,7 @@ fun IzemStreamingScreen(
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = openedCard?.title ?: "IZEM Streaming",
+                    text = openedCard?.title ?: stringResource(R.string.streaming_title),
                     color = colors.textPrimary,
                     fontFamily = sfProFont,
                     fontSize = 24.sp,
@@ -164,7 +251,8 @@ fun IzemStreamingScreen(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = openedCard?.subtitle?.ifBlank { "YouTube Music" } ?: "YouTube Music",
+                    text = openedCard?.subtitle?.ifBlank { stringResource(R.string.streaming_subtitle) }
+                        ?: stringResource(R.string.streaming_subtitle),
                     color = colors.textSecondary,
                     fontFamily = sfProFont,
                     fontSize = 12.sp,
@@ -184,11 +272,12 @@ fun IzemStreamingScreen(
                     if (it.isBlank()) {
                         searchResults = null
                         errorMsg = null
+                        lastSearchedKey = null
                     }
                 },
                 placeholder = {
                     Text(
-                        "Search songs, albums, artists on YouTube Music...",
+                        stringResource(R.string.streaming_search_placeholder),
                         color = colors.textMuted,
                         fontSize = 13.5.sp
                     )
@@ -197,7 +286,7 @@ fun IzemStreamingScreen(
                 leadingIcon = {
                     Icon(
                         imageVector = Icons.Rounded.Search,
-                        contentDescription = "Search",
+                        contentDescription = stringResource(R.string.nav_search),
                         tint = colors.accentText,
                         modifier = Modifier.size(23.dp)
                     )
@@ -209,17 +298,18 @@ fun IzemStreamingScreen(
                                 query = ""
                                 searchResults = null
                                 errorMsg = null
+                                lastSearchedKey = null
                             }) {
-                                Icon(Icons.Rounded.Clear, "Clear", tint = colors.textSecondary)
+                                Icon(Icons.Rounded.Clear, stringResource(R.string.action_clear), tint = colors.textSecondary)
                             }
                         }
-                        IconButton(onClick = { runSearch() }) {
-                            Icon(Icons.Rounded.ArrowForward, "Go", tint = colors.accentText)
+                        IconButton(onClick = { runSearch(explicitSubmit = true) }) {
+                            Icon(Icons.Rounded.ArrowForward, stringResource(R.string.nav_search), tint = colors.accentText)
                         }
                     }
                 },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { runSearch() }),
+                keyboardActions = KeyboardActions(onSearch = { runSearch(explicitSubmit = true) }),
                 shape = glassShape,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = colors.textPrimary,
@@ -237,14 +327,14 @@ fun IzemStreamingScreen(
             Spacer(modifier = Modifier.height(10.dp))
 
             // Filter chips
+            val filterLabels = listOf(
+                YtSearchFilter.ALL to stringResource(R.string.streaming_filter_all),
+                YtSearchFilter.SONGS to stringResource(R.string.streaming_filter_songs),
+                YtSearchFilter.ALBUMS to stringResource(R.string.streaming_filter_albums),
+                YtSearchFilter.ARTISTS to stringResource(R.string.streaming_filter_artists),
+                YtSearchFilter.PLAYLISTS to stringResource(R.string.streaming_filter_playlists)
+            )
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val filterLabels = listOf(
-                    YtSearchFilter.ALL to "All",
-                    YtSearchFilter.SONGS to "Songs",
-                    YtSearchFilter.ALBUMS to "Albums",
-                    YtSearchFilter.ARTISTS to "Artists",
-                    YtSearchFilter.PLAYLISTS to "Playlists"
-                )
                 items(filterLabels) { (f, label) ->
                     val selected = activeFilter == f
                     Box(
@@ -254,7 +344,7 @@ fun IzemStreamingScreen(
                             .border(0.75.dp, if (selected) colors.textPrimary else colors.divider, CircleShape)
                             .clickable {
                                 activeFilter = f
-                                if (query.isNotBlank()) runSearch(f)
+                                if (query.isNotBlank()) runSearch(f, explicitSubmit = true)
                             }
                             .padding(horizontal = 14.dp, vertical = 7.dp)
                     ) {
@@ -268,7 +358,109 @@ fun IzemStreamingScreen(
                     }
                 }
             }
+            if (query.isBlank() && recentSearches.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = stringResource(R.string.streaming_recent_searches),
+                        color = colors.textSecondary,
+                        fontFamily = sfProFont,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = stringResource(R.string.streaming_clear_history),
+                        color = colors.accentText,
+                        fontFamily = sfProFont,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable {
+                                recentSearches = emptyList()
+                                saveRecentSearches(context, emptyList())
+                            }
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(recentSearches, key = { "recent_$it" }) { recent ->
+                        Row(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(colors.surface.copy(alpha = 0.8f))
+                                .border(0.75.dp, colors.divider, CircleShape)
+                                .clickable {
+                                    query = recent
+                                    runSearch(activeFilter, recent, explicitSubmit = true)
+                                }
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.History,
+                                contentDescription = null,
+                                tint = colors.textMuted,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = recent,
+                                color = colors.textPrimary,
+                                fontFamily = sfProFont,
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
             Spacer(modifier = Modifier.height(12.dp))
+        }
+
+        if (isShowingCachedExplore && openedCard == null && searchResults == null) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 10.dp)
+                    .clip(ContinuousSquircle(12.dp))
+                    .background(colors.surface.copy(alpha = 0.85f))
+                    .border(0.75.dp, colors.divider, ContinuousSquircle(12.dp))
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.CloudOff,
+                    contentDescription = null,
+                    tint = colors.textSecondary,
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    text = stringResource(R.string.streaming_cached_explore),
+                    color = colors.textSecondary,
+                    fontFamily = sfProFont,
+                    fontSize = 12.sp,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = stringResource(R.string.streaming_retry),
+                    color = colors.accentText,
+                    fontFamily = sfProFont,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { loadExplore() }
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                )
+            }
         }
 
         if (!playbackErrorMessage.isNullOrBlank()) {
@@ -304,7 +496,7 @@ fun IzemStreamingScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
-                        contentDescription = "Dismiss",
+                        contentDescription = stringResource(R.string.action_close),
                         tint = Color(0xFFFFDAD6),
                         modifier = Modifier.size(16.dp)
                     )
@@ -336,13 +528,13 @@ fun IzemStreamingScreen(
                     onClick = {
                         when {
                             openedCard != null -> openBrowse(openedCard!!)
-                            query.isNotBlank() -> runSearch()
+                            query.isNotBlank() -> runSearch(explicitSubmit = true)
                             else -> loadExplore()
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = activeAccent)
                 ) {
-                    Text("Retry", color = Color(0xFF1A120C), fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.streaming_retry), color = Color(0xFF1A120C), fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -388,7 +580,7 @@ fun IzemStreamingScreen(
                             ) {
                                 Icon(Icons.Rounded.PlayArrow, null, tint = Color(0xFF1A120C))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Play All", color = Color(0xFF1A120C), fontWeight = FontWeight.Bold)
+                                Text(stringResource(R.string.streaming_play_all), color = Color(0xFF1A120C), fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -399,12 +591,19 @@ fun IzemStreamingScreen(
                         isActive = track.uri == currentTrackUri,
                         activeAccent = activeAccent,
                         sfProFont = sfProFont,
-                        onClick = { onPlayStreamTrack(track, openedTracks) }
+                        onClick = { onPlayStreamTrack(track, openedTracks) },
+                        onPlayNext = { onPlayNext(track) },
+                        onAddToQueue = { onAddToQueue(track) },
+                        onStartRadio = { onStartRadio(track) }
                     )
                 }
             }
         } else if (searchResults != null) {
             val res = searchResults!!
+            val songsLabel = stringResource(R.string.streaming_filter_songs)
+            val albumsLabel = stringResource(R.string.streaming_filter_albums)
+            val artistsLabel = stringResource(R.string.streaming_filter_artists)
+            val playlistsLabel = stringResource(R.string.streaming_filter_playlists)
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = 140.dp),
@@ -412,7 +611,7 @@ fun IzemStreamingScreen(
             ) {
                 if (res.songs.isNotEmpty()) {
                     item {
-                        Text("Songs", color = colors.textSecondary, fontFamily = sfProFont, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                        Text(songsLabel, color = colors.textSecondary, fontFamily = sfProFont, fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
                     }
                     itemsIndexed(res.songs, key = { idx, t -> "yt_s_${idx}_${t.uri}" }) { _, track ->
                         StreamingTrackRow(
@@ -420,18 +619,21 @@ fun IzemStreamingScreen(
                             isActive = track.uri == currentTrackUri,
                             activeAccent = activeAccent,
                             sfProFont = sfProFont,
-                            onClick = { onPlayStreamTrack(track, null) }
+                            onClick = { onPlayStreamTrack(track, null) },
+                            onPlayNext = { onPlayNext(track) },
+                            onAddToQueue = { onAddToQueue(track) },
+                            onStartRadio = { onStartRadio(track) }
                         )
                     }
                 }
                 if (res.albums.isNotEmpty()) {
-                    item { StreamingCardCarousel("Albums", res.albums, sfProFont, ::openBrowse) }
+                    item { StreamingCardCarousel(albumsLabel, res.albums, sfProFont, ::openBrowse) }
                 }
                 if (res.artists.isNotEmpty()) {
-                    item { StreamingCardCarousel("Artists", res.artists, sfProFont, ::openBrowse) }
+                    item { StreamingCardCarousel(artistsLabel, res.artists, sfProFont, ::openBrowse) }
                 }
                 if (res.playlists.isNotEmpty()) {
-                    item { StreamingCardCarousel("Playlists", res.playlists, sfProFont, ::openBrowse) }
+                    item { StreamingCardCarousel(playlistsLabel, res.playlists, sfProFont, ::openBrowse) }
                 }
             }
         } else {
@@ -460,7 +662,10 @@ fun IzemStreamingScreen(
                                     isActive = track.uri == currentTrackUri,
                                     activeAccent = activeAccent,
                                     sfProFont = sfProFont,
-                                    onClick = { onPlayStreamTrack(track, null) }
+                                    onClick = { onPlayStreamTrack(track, null) },
+                                    onPlayNext = { onPlayNext(track) },
+                                    onAddToQueue = { onAddToQueue(track) },
+                                    onStartRadio = { onStartRadio(track) }
                                 )
                             }
                         }
@@ -546,9 +751,13 @@ private fun StreamingTrackRow(
     isActive: Boolean,
     activeAccent: Color,
     sfProFont: FontFamily,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onPlayNext: () -> Unit = {},
+    onAddToQueue: () -> Unit = {},
+    onStartRadio: () -> Unit = {}
 ) {
     val colors = IzemTheme.colors
+    var menuExpanded by remember { mutableStateOf(false) }
     val durText = remember(track.durationMs) {
         if (track.durationMs <= 0L) "" else {
             val s = track.durationMs / 1000L
@@ -561,9 +770,9 @@ private fun StreamingTrackRow(
             .clip(ContinuousSquircle(12.dp))
             .background(if (isActive) activeAccent.copy(alpha = 0.14f) else Color.Transparent)
             .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 8.dp),
+            .padding(start = 8.dp, end = 2.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Box(
             modifier = Modifier
@@ -610,6 +819,48 @@ private fun StreamingTrackRow(
                 fontSize = 12.sp,
                 style = TextStyle(fontFeatureSettings = "tnum")
             )
+        }
+        Box {
+            IconButton(
+                onClick = { menuExpanded = true },
+                modifier = Modifier.size(32.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.MoreVert,
+                    contentDescription = stringResource(R.string.nav_more),
+                    tint = colors.textSecondary,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            DropdownMenu(
+                expanded = menuExpanded,
+                onDismissRequest = { menuExpanded = false }
+            ) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.streaming_action_play_next), fontFamily = sfProFont) },
+                    leadingIcon = { Icon(Icons.Rounded.QueuePlayNext, contentDescription = null) },
+                    onClick = {
+                        menuExpanded = false
+                        onPlayNext()
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.streaming_action_add_queue), fontFamily = sfProFont) },
+                    leadingIcon = { Icon(Icons.Rounded.AddToQueue, contentDescription = null) },
+                    onClick = {
+                        menuExpanded = false
+                        onAddToQueue()
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.streaming_action_start_radio), fontFamily = sfProFont) },
+                    leadingIcon = { Icon(Icons.Rounded.Radio, contentDescription = null) },
+                    onClick = {
+                        menuExpanded = false
+                        onStartRadio()
+                    }
+                )
+            }
         }
     }
 }

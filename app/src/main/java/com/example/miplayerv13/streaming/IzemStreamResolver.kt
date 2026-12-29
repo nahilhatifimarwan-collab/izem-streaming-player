@@ -8,6 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -52,6 +53,7 @@ object IzemStreamResolver {
     private const val EMPTY_NEXT_RESPONSE =
         """{"responseContext":{},"contents":{},"currentVideoEndpoint":{},"trackingParams":""}"""
     private const val URL_TTL_MS = 20L * 60L * 1000L
+    private const val VISITOR_DATA_TTL_MS = 6L * 60L * 60L * 1000L
     private const val MAX_REMEMBERED = 32
     private const val AUTH_BOUNDARY_BYTES = 1024L * 1024L
     private const val PROBE_READ_BYTES = 16L * 1024L
@@ -86,6 +88,9 @@ object IzemStreamResolver {
 
     @Volatile
     private var cachedVisitorData: String? = null
+
+    @Volatile
+    private var visitorDataFetchedAtMs: Long = 0L
 
     private val newPipeInit by lazy {
         NewPipe.init(OkHttpNewPipeDownloader())
@@ -141,9 +146,13 @@ object IzemStreamResolver {
     }
 
     suspend fun ensureVisitorData(forceRefresh: Boolean = false): String? {
-        if (!forceRefresh && !cachedVisitorData.isNullOrBlank()) return cachedVisitorData
+        val now = System.currentTimeMillis()
+        val isFresh = !cachedVisitorData.isNullOrBlank() && (now - visitorDataFetchedAtMs) < VISITOR_DATA_TTL_MS
+        if (!forceRefresh && isFresh) return cachedVisitorData
         return visitorMutex.withLock {
-            if (!forceRefresh && !cachedVisitorData.isNullOrBlank()) return@withLock cachedVisitorData
+            val lockedNow = System.currentTimeMillis()
+            val lockedFresh = !cachedVisitorData.isNullOrBlank() && (lockedNow - visitorDataFetchedAtMs) < VISITOR_DATA_TTL_MS
+            if (!forceRefresh && lockedFresh) return@withLock cachedVisitorData
             val minted = withContext(Dispatchers.IO) {
                 runCatching {
                     val req = okhttp3.Request.Builder()
@@ -158,8 +167,26 @@ object IzemStreamResolver {
                     }
                 }.getOrNull()
             }
-            if (!minted.isNullOrBlank()) cachedVisitorData = minted
+            if (!minted.isNullOrBlank()) {
+                cachedVisitorData = minted
+                visitorDataFetchedAtMs = System.currentTimeMillis()
+            }
             cachedVisitorData
+        }
+    }
+
+    /**
+     * Warms the stream URL cache for an upcoming YouTube Music track in the background.
+     */
+    fun prefetch(videoId: String) {
+        val cleanId = videoId.trim()
+        if (cleanId.isEmpty()) return
+        val now = System.currentTimeMillis()
+        val cached = cache[cleanId]
+        if (cached != null && now - cached.storedAtMs < URL_TTL_MS && !cached.stream.isExpired()) return
+        if (inFlight.containsKey(cleanId)) return
+        resolverScope.launch {
+            runCatching { resolve(cleanId, forceRefresh = false) }
         }
     }
 

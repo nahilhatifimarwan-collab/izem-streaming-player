@@ -730,7 +730,10 @@ fun PlayerScreen(
                             onDismissPlaybackError = { viewModel.clearStreamingError() },
                             onPlayStreamTrack = { track, queue ->
                                 viewModel.playStreamTrack(track, queue)
-                            }
+                            },
+                            onPlayNext = { viewModel.enqueuePlayNext(it) },
+                            onAddToQueue = { viewModel.enqueueAddToQueue(it) },
+                            onStartRadio = { viewModel.playStreamTrack(it, null) }
                         )
                     }
 

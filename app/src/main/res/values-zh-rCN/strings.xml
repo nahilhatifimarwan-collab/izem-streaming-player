@@ -212,4 +212,24 @@
     <string name="lyrics_sync_unsynced">未同步</string>
     <string name="lyrics_searching">正在搜索歌词...</string>
     <string name="lyrics_unavailable">此曲目暂无歌词</string>
+    <!-- Streaming (YouTube Music) -->
+    <string name="streaming_title">IZEM Streaming</string>
+    <string name="streaming_subtitle">YouTube Music</string>
+    <string name="streaming_search_placeholder">在 YouTube Music 搜索歌曲、专辑或歌手...</string>
+    <string name="streaming_filter_all">全部</string>
+    <string name="streaming_filter_songs">歌曲</string>
+    <string name="streaming_filter_albums">专辑</string>
+    <string name="streaming_filter_artists">歌手</string>
+    <string name="streaming_filter_playlists">歌单</string>
+    <string name="streaming_retry">重试</string>
+    <string name="streaming_play_all">全部播放</string>
+    <string name="streaming_no_connection">无法连接到 YouTube Music，请点击重试。</string>
+    <string name="streaming_no_results">未找到“%1$s”的流媒体结果。</string>
+    <string name="streaming_no_tracks">在 %1$s 中未找到可播放曲目。</string>
+    <string name="streaming_recent_searches">最近搜索</string>
+    <string name="streaming_clear_history">清除</string>
+    <string name="streaming_action_play_next">下一首播放</string>
+    <string name="streaming_action_add_queue">添加到队列</string>
+    <string name="streaming_action_start_radio">开启电台</string>
+    <string name="streaming_cached_explore">离线 — 显示已缓存的探索内容</string>
 </resources>

@@ -212,4 +212,24 @@
     <string name="lyrics_sync_unsynced">非同期</string>
     <string name="lyrics_searching">歌詞を検索中...</string>
     <string name="lyrics_unavailable">この曲の歌詞はありません</string>
+    <!-- Streaming (YouTube Music) -->
+    <string name="streaming_title">IZEM Streaming</string>
+    <string name="streaming_subtitle">YouTube Music</string>
+    <string name="streaming_search_placeholder">YouTube Musicで曲、アルバム、アーティストを検索...</string>
+    <string name="streaming_filter_all">すべて</string>
+    <string name="streaming_filter_songs">曲</string>
+    <string name="streaming_filter_albums">アルバム</string>
+    <string name="streaming_filter_artists">アーティスト</string>
+    <string name="streaming_filter_playlists">プレイリスト</string>
+    <string name="streaming_retry">再試行</string>
+    <string name="streaming_play_all">すべて再生</string>
+    <string name="streaming_no_connection">YouTube Musicに接続できません。再試行をタップしてください。</string>
+    <string name="streaming_no_results">\"%1$s\" のストリーミング結果がありません。</string>
+    <string name="streaming_no_tracks">%1$s に再生可能なトラックが見つかりません。</string>
+    <string name="streaming_recent_searches">最近の検索</string>
+    <string name="streaming_clear_history">消去</string>
+    <string name="streaming_action_play_next">次に再生</string>
+    <string name="streaming_action_add_queue">キューに追加</string>
+    <string name="streaming_action_start_radio">ラジオを開始</string>
+    <string name="streaming_cached_explore">オフライン — キャッシュされた探索を表示中</string>
 </resources>

@@ -212,4 +212,24 @@
     <string name="lyrics_sync_unsynced">동기화 없음</string>
     <string name="lyrics_searching">가사 검색 중...</string>
     <string name="lyrics_unavailable">이 곡의 가사가 없습니다</string>
+    <!-- Streaming (YouTube Music) -->
+    <string name="streaming_title">IZEM Streaming</string>
+    <string name="streaming_subtitle">YouTube Music</string>
+    <string name="streaming_search_placeholder">YouTube Music에서 곡, 앨범, 아티스트 검색...</string>
+    <string name="streaming_filter_all">전체</string>
+    <string name="streaming_filter_songs">곡</string>
+    <string name="streaming_filter_albums">앨범</string>
+    <string name="streaming_filter_artists">아티스트</string>
+    <string name="streaming_filter_playlists">재생목록</string>
+    <string name="streaming_retry">다시 시도</string>
+    <string name="streaming_play_all">모두 재생</string>
+    <string name="streaming_no_connection">YouTube Music에 연결할 수 없습니다. 다시 시도를 탭하세요.</string>
+    <string name="streaming_no_results">\"%1$s\"에 대한 스트리밍 결과가 없습니다.</string>
+    <string name="streaming_no_tracks">%1$s에서 재생 가능한 트랙을 찾을 수 없습니다.</string>
+    <string name="streaming_recent_searches">최근 검색</string>
+    <string name="streaming_clear_history">지우기</string>
+    <string name="streaming_action_play_next">다음에 재생</string>
+    <string name="streaming_action_add_queue">대기열에 추가</string>
+    <string name="streaming_action_start_radio">라디오 시작</string>
+    <string name="streaming_cached_explore">오프라인 — 캐시된 둘러보기 표시 중</string>
 </resources>

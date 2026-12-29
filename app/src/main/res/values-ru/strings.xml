@@ -212,4 +212,24 @@
     <string name="lyrics_sync_unsynced">Без синхронизации</string>
     <string name="lyrics_searching">Поиск текста...</string>
     <string name="lyrics_unavailable">Текст для этого трека недоступен</string>
+    <!-- Streaming (YouTube Music) -->
+    <string name="streaming_title">IZEM Streaming</string>
+    <string name="streaming_subtitle">YouTube Music</string>
+    <string name="streaming_search_placeholder">Поиск треков, альбомов, исполнителей в YouTube Music...</string>
+    <string name="streaming_filter_all">Все</string>
+    <string name="streaming_filter_songs">Треки</string>
+    <string name="streaming_filter_albums">Альбомы</string>
+    <string name="streaming_filter_artists">Исполнители</string>
+    <string name="streaming_filter_playlists">Плейлисты</string>
+    <string name="streaming_retry">Повторить</string>
+    <string name="streaming_play_all">Слушать все</string>
+    <string name="streaming_no_connection">Нет соединения с YouTube Music. Нажмите «Повторить».</string>
+    <string name="streaming_no_results">Нет результатов стриминга для \"%1$s\".</string>
+    <string name="streaming_no_tracks">В %1$s не найдено воспроизводимых треков.</string>
+    <string name="streaming_recent_searches">Недавние запросы</string>
+    <string name="streaming_clear_history">Очистить</string>
+    <string name="streaming_action_play_next">Воспроизвести следующим</string>
+    <string name="streaming_action_add_queue">Добавить в очередь</string>
+    <string name="streaming_action_start_radio">Запустить радио</string>
+    <string name="streaming_cached_explore">Офлайн — показан кэш раздела Обзор</string>
 </resources>

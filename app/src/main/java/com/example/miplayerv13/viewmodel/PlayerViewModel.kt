@@ -2495,6 +2495,9 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                         nowMs = now
                     )
                 }
+                if (state == Player.STATE_READY) {
+                    retriedStreamUri = null
+                }
                 if (state == Player.STATE_ENDED && !isCrossfading) {
                     optimisticPlayRequestedAtMs = 0L
                     isPlaying = false
@@ -2562,10 +2565,17 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         })
     }
 
+    private fun prefetchNextStreamTrack() {
+        val nextTrack = currentQueue.getOrNull(currentTrackIndex + 1) ?: return
+        val nextVideoId = extractYouTubeVideoId(nextTrack.uri) ?: return
+        IzemStreamResolver.prefetch(nextVideoId)
+    }
+
     private fun updateCurrentTrackMetadata(track: TrackEntity, index: Int) {
         val previousUri = currentTrackObj?.uri
         currentTrackObj = track
         currentTrackIndex = index
+        prefetchNextStreamTrack()
         if (track.uri != previousUri) {
             positionDiscontinuity++
             val trackOffsetKey = lyricsOffsetPrefKeyForTrack(track.uri)
@@ -4106,6 +4116,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
                         runCatching {
                             player?.addMediaItems(toAdd.map { buildSafeMediaItem(it) })
                         }
+                        prefetchNextStreamTrack()
                     }
                 }
             }

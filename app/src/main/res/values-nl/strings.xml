@@ -212,4 +212,24 @@
     <string name="lyrics_sync_unsynced">Niet gesynchroniseerd</string>
     <string name="lyrics_searching">Songtekst zoeken...</string>
     <string name="lyrics_unavailable">Geen songtekst beschikbaar voor dit nummer</string>
+    <!-- Streaming (YouTube Music) -->
+    <string name="streaming_title">IZEM Streaming</string>
+    <string name="streaming_subtitle">YouTube Music</string>
+    <string name="streaming_search_placeholder">Zoek nummers, albums, artiesten op YouTube Music...</string>
+    <string name="streaming_filter_all">Alles</string>
+    <string name="streaming_filter_songs">Nummers</string>
+    <string name="streaming_filter_albums">Albums</string>
+    <string name="streaming_filter_artists">Artiesten</string>
+    <string name="streaming_filter_playlists">Afspeellijsten</string>
+    <string name="streaming_retry">Opnieuw</string>
+    <string name="streaming_play_all">Alles afspelen</string>
+    <string name="streaming_no_connection">Geen verbinding met YouTube Music. Tik op Opnieuw.</string>
+    <string name="streaming_no_results">Geen streamingresultaten voor \"%1$s\".</string>
+    <string name="streaming_no_tracks">Geen afspeelbare nummers gevonden in %1$s.</string>
+    <string name="streaming_recent_searches">Recente zoekopdrachten</string>
+    <string name="streaming_clear_history">Wissen</string>
+    <string name="streaming_action_play_next">Hierna afspelen</string>
+    <string name="streaming_action_add_queue">Toevoegen aan wachtrij</string>
+    <string name="streaming_action_start_radio">Radio starten</string>
+    <string name="streaming_cached_explore">Offline — gecachete Ontdekken weergegeven</string>
 </resources>

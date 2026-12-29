@@ -212,4 +212,24 @@
     <string name="lyrics_sync_unsynced">غير متزامنة</string>
     <string name="lyrics_searching">جارٍ البحث عن الكلمات...</string>
     <string name="lyrics_unavailable">لا تتوفر كلمات لهذا المقطع</string>
+    <!-- Streaming (YouTube Music) -->
+    <string name="streaming_title">IZEM Streaming</string>
+    <string name="streaming_subtitle">YouTube Music</string>
+    <string name="streaming_search_placeholder">ابحث عن الأغاني والألبومات والفنانين على YouTube Music...</string>
+    <string name="streaming_filter_all">الكل</string>
+    <string name="streaming_filter_songs">أغاني</string>
+    <string name="streaming_filter_albums">ألبومات</string>
+    <string name="streaming_filter_artists">فنانون</string>
+    <string name="streaming_filter_playlists">قوائم التشغيل</string>
+    <string name="streaming_retry">إعادة المحاولة</string>
+    <string name="streaming_play_all">تشغيل الكل</string>
+    <string name="streaming_no_connection">لا يوجد اتصال بـ YouTube Music. اضغط لإعادة المحاولة.</string>
+    <string name="streaming_no_results">لا توجد نتائج بث لـ \"%1$s\".</string>
+    <string name="streaming_no_tracks">لم يتم العثور على مقاطع قابلة للتشغيل في %1$s.</string>
+    <string name="streaming_recent_searches">عمليات البحث الأخيرة</string>
+    <string name="streaming_clear_history">مسح</string>
+    <string name="streaming_action_play_next">التشغيل تالياً</string>
+    <string name="streaming_action_add_queue">إضافة إلى القائمة</string>
+    <string name="streaming_action_start_radio">بدء الراديو</string>
+    <string name="streaming_cached_explore">دون اتصال — عرض الاستكشاف المخزن مؤقتاً</string>
 </resources>

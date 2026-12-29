@@ -212,4 +212,24 @@
     <string name="lyrics_sync_unsynced">Tanpa sinkronisasi</string>
     <string name="lyrics_searching">Mencari lirik...</string>
     <string name="lyrics_unavailable">Lirik tidak tersedia untuk lagu ini</string>
+    <!-- Streaming (YouTube Music) -->
+    <string name="streaming_title">IZEM Streaming</string>
+    <string name="streaming_subtitle">YouTube Music</string>
+    <string name="streaming_search_placeholder">Cari lagu, album, artis di YouTube Music...</string>
+    <string name="streaming_filter_all">Semua</string>
+    <string name="streaming_filter_songs">Lagu</string>
+    <string name="streaming_filter_albums">Album</string>
+    <string name="streaming_filter_artists">Artis</string>
+    <string name="streaming_filter_playlists">Playlist</string>
+    <string name="streaming_retry">Coba lagi</string>
+    <string name="streaming_play_all">Putar Semua</string>
+    <string name="streaming_no_connection">Tidak ada koneksi ke YouTube Music. Ketuk Coba lagi.</string>
+    <string name="streaming_no_results">Tidak ada hasil streaming untuk \"%1$s\".</string>
+    <string name="streaming_no_tracks">Tidak ada lagu yang dapat diputar di %1$s.</string>
+    <string name="streaming_recent_searches">Pencarian terbaru</string>
+    <string name="streaming_clear_history">Hapus</string>
+    <string name="streaming_action_play_next">Putar berikutnya</string>
+    <string name="streaming_action_add_queue">Tambahkan ke antrean</string>
+    <string name="streaming_action_start_radio">Mulai radio</string>
+    <string name="streaming_cached_explore">Luring — menampilkan Jelajahi dari cache</string>
 </resources>

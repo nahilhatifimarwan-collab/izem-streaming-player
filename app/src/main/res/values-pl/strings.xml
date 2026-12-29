@@ -212,4 +212,24 @@
     <string name="lyrics_sync_unsynced">Bez synchronizacji</string>
     <string name="lyrics_searching">Szukanie tekstu...</string>
     <string name="lyrics_unavailable">Brak tekstu dla tego utworu</string>
+    <!-- Streaming (YouTube Music) -->
+    <string name="streaming_title">IZEM Streaming</string>
+    <string name="streaming_subtitle">YouTube Music</string>
+    <string name="streaming_search_placeholder">Szukaj utworów, albumów, wykonawców w YouTube Music...</string>
+    <string name="streaming_filter_all">Wszystko</string>
+    <string name="streaming_filter_songs">Utwory</string>
+    <string name="streaming_filter_albums">Albumy</string>
+    <string name="streaming_filter_artists">Wykonawcy</string>
+    <string name="streaming_filter_playlists">Playlisty</string>
+    <string name="streaming_retry">Ponów</string>
+    <string name="streaming_play_all">Odtwórz wszystko</string>
+    <string name="streaming_no_connection">Brak połączenia z YouTube Music. Dotknij Ponów.</string>
+    <string name="streaming_no_results">Brak wyników streamingu dla \"%1$s\".</string>
+    <string name="streaming_no_tracks">Nie znaleziono odtwarzalnych utworów w %1$s.</string>
+    <string name="streaming_recent_searches">Ostatnie wyszukiwania</string>
+    <string name="streaming_clear_history">Wyczyść</string>
+    <string name="streaming_action_play_next">Odtwórz następny</string>
+    <string name="streaming_action_add_queue">Dodaj do kolejki</string>
+    <string name="streaming_action_start_radio">Uruchom radio</string>
+    <string name="streaming_cached_explore">Offline — wyświetlanie zapisanej zakładki Odkrywaj</string>
 </resources>

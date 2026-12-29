@@ -220,4 +220,24 @@
     <string name="lyrics_sync_unsynced">Unsynced</string>
     <string name="lyrics_searching">Searching lyrics...</string>
     <string name="lyrics_unavailable">No lyrics available for this track</string>
+    <!-- Streaming (YouTube Music) -->
+    <string name="streaming_title">IZEM Streaming</string>
+    <string name="streaming_subtitle">YouTube Music</string>
+    <string name="streaming_search_placeholder">Search songs, albums, artists on YouTube Music...</string>
+    <string name="streaming_filter_all">All</string>
+    <string name="streaming_filter_songs">Songs</string>
+    <string name="streaming_filter_albums">Albums</string>
+    <string name="streaming_filter_artists">Artists</string>
+    <string name="streaming_filter_playlists">Playlists</string>
+    <string name="streaming_retry">Retry</string>
+    <string name="streaming_play_all">Play All</string>
+    <string name="streaming_no_connection">No connection to YouTube Music. Tap Retry.</string>
+    <string name="streaming_no_results">No streaming results for \"%1$s\".</string>
+    <string name="streaming_no_tracks">No playable tracks found in %1$s.</string>
+    <string name="streaming_recent_searches">Recent searches</string>
+    <string name="streaming_clear_history">Clear</string>
+    <string name="streaming_action_play_next">Play next</string>
+    <string name="streaming_action_add_queue">Add to queue</string>
+    <string name="streaming_action_start_radio">Start radio</string>
+    <string name="streaming_cached_explore">Offline — showing cached Explore</string>
 </resources>
