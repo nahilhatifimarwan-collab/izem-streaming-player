@@ -579,7 +579,7 @@ private fun rememberCachedAnalogTrackVisuals(
     }
 
     LaunchedEffect(trackKey, albumArtUri) {
-        val nextCache = withContext(Dispatchers.Default) {
+        val nextCache = withContext(Dispatchers.IO) {
             val palette = extractNuvioPaletteFromArt(context, albumArtUri)
             val square = IzemBitmapEffects.decodeScaledSquareAlbumBitmap(
                 context = context,

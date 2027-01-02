@@ -947,14 +947,8 @@ private fun renderShareCardBitmap(
 private fun loadCardArtBitmap(context: Context, path: String?): Bitmap? {
     if (path.isNullOrBlank()) return null
     return try {
-        when {
-            path.startsWith("content://") || path.startsWith("file://") -> {
-                context.contentResolver.openInputStream(Uri.parse(path))?.use { BitmapFactory.decodeStream(it) }
-            }
-            else -> {
-                val f = File(path)
-                if (f.exists()) BitmapFactory.decodeFile(f.absolutePath) else null
-            }
+        com.example.miplayerv13.data.EmbeddedArtworkResolver.openArtworkInputStream(context, path)?.use {
+            BitmapFactory.decodeStream(it)
         }
     } catch (_: Exception) {
         null

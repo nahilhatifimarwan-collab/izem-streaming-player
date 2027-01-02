@@ -1292,14 +1292,8 @@ object IzemWidgetHelper {
 
     private fun decodeRawArtBitmap(context: Context, artUriString: String?, maxDim: Int): Bitmap? {
         if (artUriString.isNullOrBlank()) return null
-        fun openStream(): java.io.InputStream? {
-            val uri = Uri.parse(artUriString)
-            return when (uri.scheme) {
-                "content" -> context.contentResolver.openInputStream(uri)
-                "file" -> File(uri.path ?: "").takeIf { it.exists() }?.inputStream()
-                else -> File(artUriString).takeIf { it.exists() }?.inputStream()
-            }
-        }
+        fun openStream(): java.io.InputStream? =
+            com.example.miplayerv13.data.EmbeddedArtworkResolver.openArtworkInputStream(context, artUriString)
         return try {
             val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             openStream()?.use { BitmapFactory.decodeStream(it, null, boundsOpts) }

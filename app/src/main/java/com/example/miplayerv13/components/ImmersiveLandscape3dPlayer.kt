@@ -1281,13 +1281,8 @@ private fun decodeScaledAlbumBitmap(context: Context, uriStr: String?, targetMax
     }
 }
 
-private fun openArtworkStream(context: Context, rawUri: String, parsed: Uri): java.io.InputStream? {
-    return when (parsed.scheme) {
-        "file" -> parsed.path?.let { File(it) }?.takeIf { it.exists() && it.canRead() }?.inputStream()
-        null, "" -> File(rawUri).takeIf { it.exists() && it.canRead() }?.inputStream()
-        else -> context.contentResolver.openInputStream(parsed)
-    }
-}
+private fun openArtworkStream(context: Context, rawUri: String, @Suppress("UNUSED_PARAMETER") parsed: Uri): java.io.InputStream? =
+    com.example.miplayerv13.data.EmbeddedArtworkResolver.openArtworkInputStream(context, rawUri)
 
 private fun createCircularCroppedBitmap(squareSrc: Bitmap): Bitmap {
     val size = minOf(squareSrc.width, squareSrc.height)

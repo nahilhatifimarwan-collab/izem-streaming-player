@@ -721,12 +721,8 @@ fun extractNuvioPaletteFromArt(context: Context, artPath: String?): NuvioAtmosph
         return NuvioAtmosphericPalette(defaultAccent, defaultSecondary, defaultDeep)
     }
     return try {
-        val uri = Uri.parse(artPath)
-        val inputStream = when (uri.scheme) {
-            "file" -> File(uri.path ?: return NuvioAtmosphericPalette(defaultAccent, defaultSecondary, defaultDeep)).inputStream()
-            "content" -> context.contentResolver.openInputStream(uri)
-            else -> File(java.net.URI(artPath)).inputStream()
-        } ?: return NuvioAtmosphericPalette(defaultAccent, defaultSecondary, defaultDeep)
+        val inputStream = com.example.miplayerv13.data.EmbeddedArtworkResolver.openArtworkInputStream(context, artPath)
+            ?: return NuvioAtmosphericPalette(defaultAccent, defaultSecondary, defaultDeep)
 
         val options = BitmapFactory.Options().apply { inSampleSize = 8 }
         val bitmap = inputStream.use { BitmapFactory.decodeStream(it, null, options) } 

@@ -277,13 +277,8 @@ object IzemBitmapEffects {
         return bitmap
     }
 
-    private fun openArtworkStream(context: Context, rawUri: String, parsed: Uri): InputStream? {
-        return when (parsed.scheme) {
-            "file" -> parsed.path?.let { File(it) }?.takeIf { it.exists() && it.canRead() }?.inputStream()
-            null, "" -> File(rawUri).takeIf { it.exists() && it.canRead() }?.inputStream()
-            else -> context.contentResolver.openInputStream(parsed)
-        }
-    }
+    private fun openArtworkStream(context: Context, rawUri: String, @Suppress("UNUSED_PARAMETER") parsed: Uri): InputStream? =
+        com.example.miplayerv13.data.EmbeddedArtworkResolver.openArtworkInputStream(context, rawUri)
 }
 
 /**

@@ -600,12 +600,8 @@ class IzemLockScreenOverlayService : Service() {
         if (uriStr.isNullOrBlank()) return null
         return runCatching {
             val opts = BitmapFactory.Options().apply { inSampleSize = 2 }
-            val raw = when {
-                uriStr.startsWith("file://") -> BitmapFactory.decodeFile(Uri.parse(uriStr).path, opts)
-                uriStr.startsWith("/") -> BitmapFactory.decodeFile(File(uriStr).absolutePath, opts)
-                else -> contentResolver.openInputStream(Uri.parse(uriStr))?.use {
-                    BitmapFactory.decodeStream(it, null, opts)
-                }
+            val raw = com.example.miplayerv13.data.EmbeddedArtworkResolver.openArtworkInputStream(this, uriStr)?.use {
+                BitmapFactory.decodeStream(it, null, opts)
             } ?: return null
             val target = 180
             if (raw.width > target || raw.height > target) {

@@ -10,9 +10,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import com.example.miplayerv13.streaming.IzemPlayerClient
+import com.example.miplayerv13.streaming.IzemStreamingHttp
+import com.example.miplayerv13.streaming.isYouTubeStreamUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.Request
+import java.io.ByteArrayInputStream
 import java.io.File
+import java.io.InputStream
+import java.security.MessageDigest
 import java.util.Collections
 
 /**
@@ -58,7 +65,7 @@ object EmbeddedArtworkResolver {
             return@withContext currentArtUri
         }
 
-        if (sourceKey == null) {
+        if (sourceKey == null || isYouTubeStreamUri(trackUri)) {
             return@withContext null
         }
 
@@ -100,10 +107,71 @@ object EmbeddedArtworkResolver {
         null
     }
 
+    /**
+     * Opens an [InputStream] for local (`file://`, `content://`, bare path) and remote
+     * (`http://`, `https://`) artwork URIs. Remote artwork is fetched via [IzemStreamingHttp.client]
+     * and cached on disk in `cacheDir` so multi-pass decoding (bounds + bitmap) only downloads once.
+     */
+    fun openArtworkInputStream(context: Context, rawUri: String): InputStream? {
+        if (rawUri.isBlank()) return null
+        return try {
+            val parsed = Uri.parse(rawUri)
+            when (parsed.scheme?.lowercase()) {
+                "http", "https" -> openRemoteArtworkStream(context, rawUri)
+                "file" -> parsed.path?.let { File(it) }?.takeIf { it.exists() && it.canRead() }?.inputStream()
+                null, "" -> File(rawUri).takeIf { it.exists() && it.canRead() }?.inputStream()
+                else -> context.contentResolver.openInputStream(parsed)
+            }
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    private fun openRemoteArtworkStream(context: Context, url: String): InputStream? {
+        val cacheKey = sha256Prefix(url)
+        val cacheFile = File(context.cacheDir, "net_art_$cacheKey.img")
+        if (cacheFile.exists() && cacheFile.length() > 0L) {
+            return runCatching { cacheFile.inputStream() }.getOrNull()
+        }
+        return runCatching {
+            val req = Request.Builder()
+                .url(url)
+                .header("User-Agent", IzemPlayerClient.WEB_USER_AGENT)
+                .get()
+                .build()
+            IzemStreamingHttp.client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@use null
+                val bytes = resp.body?.bytes() ?: return@use null
+                if (bytes.isEmpty()) return@use null
+                val tmp = File(context.cacheDir, "net_art_${cacheKey}_${Thread.currentThread().id}.tmp")
+                runCatching {
+                    tmp.writeBytes(bytes)
+                    if (!tmp.renameTo(cacheFile)) {
+                        tmp.copyTo(cacheFile, overwrite = true)
+                        tmp.delete()
+                    }
+                }.onFailure {
+                    runCatching { tmp.delete() }
+                }
+                ByteArrayInputStream(bytes)
+            }
+        }.getOrNull()
+    }
+
+    private fun sha256Prefix(input: String): String {
+        val digest = MessageDigest.getInstance("SHA-256").digest(input.toByteArray(Charsets.UTF_8))
+        val sb = StringBuilder(16)
+        for (i in 0 until 8) {
+            sb.append(String.format("%02x", digest[i]))
+        }
+        return sb.toString()
+    }
+
     private fun isArtworkUriReadable(context: Context, uriString: String): Boolean {
         return try {
             val parsed = Uri.parse(uriString)
-            when (parsed.scheme) {
+            when (parsed.scheme?.lowercase()) {
+                "http", "https" -> true
                 "file" -> {
                     val p = parsed.path ?: return false
                     val f = File(p)
